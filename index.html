@@ -190,6 +190,8 @@ label.chk input{width:auto}
 .swr{display:flex;gap:12px;align-items:center;padding:8px;border-radius:14px;text-align:left}
 .swr:hover{background:var(--panel2)}
 .nm{font-family:var(--disp);font-size:22px}
+.lsel{font:inherit;color:var(--text);background:var(--deep);border:1px solid var(--edge);border-radius:14px;padding:10px 12px;width:100%;cursor:pointer}
+.lsel:focus-visible{outline:2px solid var(--ice);outline-offset:2px}
 /* telefon */
 @media (min-width:1180px){.app.hasaside{grid-template-columns:92px minmax(0,1fr) 330px}.app.hasaside .aside{display:block}}
 @media (max-width:1179px){.app.hasaside .aside{display:block;position:fixed;top:0;right:0;bottom:0;width:min(360px,100%);z-index:15;background:var(--deep);box-shadow:-20px 0 60px rgba(0,0,0,.6)}}
@@ -214,7 +216,46 @@ label.chk input{width:auto}
 <linearGradient id="kbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#14245c"/><stop offset="1" stop-color="#070b1d"/></linearGradient>
 </defs></svg>
 <div id="root"></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+/* ===== Języki / Languages ===== */
+const LANGS = { pl: "Polski", en: "English (US)", "en-GB": "English (UK)", de: "Deutsch", es: "Español", fr: "Français", it: "Italiano" };
+const LOC = { pl: "pl-PL", en: "en-US", "en-GB": "en-GB", de: "de-DE", es: "es-ES", fr: "fr-FR", it: "it-IT" };
+const T = {
+pl: { e_net:"Brak połączenia z serwerem. Spróbuj ponownie.", e_confirm:"Konto utworzone, ale w Supabase włączone jest potwierdzanie emaila - wyłącz „Confirm email”.", e_send:"Nie udało się wysłać wiadomości", e_up:"Nie udało się przesłać pliku", cfg_t:"Brak konfiguracji serwera", cfg_s:"Wpisz SUPABASE_URL i SUPABASE_KEY na początku skryptu w pliku index.html.", au_in:"Zaloguj się nazwą użytkownika i hasłem.", au_up:"Załóż konto - wystarczy nazwa i hasło.", u:"Nazwa użytkownika", p:"Hasło", p2:"Powtórz hasło", rem:"Zostań zalogowany", b_up:"Utwórz konto", b_in:"Zaloguj się", to_in:"Mam już konto - zaloguj się", to_up:"Nie mam konta - zarejestruj się", e_name:"Nazwa: 3-20 znaków (litery, cyfry, _ . -).", e_plen:"Hasło musi mieć co najmniej 6 znaki.", e_pm:"Hasła nie są takie same.", e_taken:"Ta nazwa jest już zajęta.", e_login:"Zła nazwa użytkownika lub hasło.", lang:"Język", search:"Szukaj", search_t:"Szukaj (Ctrl+K)", friends:"Znajomi", grp:"Grupa", grp_new:"Nowa grupa", prof:"Profil", prof_t:"Profil i ustawienia", s_msg:"wiadomości", s_img:"zdjęć", s_voi:"głosówek", mem_n:"Członków: {n}", gp_ch:"Zmień zdjęcie grupy", del:"Usuń", mems:"Członkowie", owner:"twórca", close:"Zamknij", info_t:"Informacje o rozmowie", ph_s:"Szukaj osób i rozmów", none:"Brak wyników", ph_ch:"Zmień zdjęcie", ph_rm:"Usuń zdjęcie", st_you:"Twój status", logout:"Wyloguj się", e_file:"Wybierz plik ze zdjęciem", st_on:"Online", st_away:"Zaraz wracam", st_dnd:"Nie przeszkadzać", st_off:"Offline", t_all:"Wszyscy", t_pend:"Oczekujące", t_add:"Dodaj", add_f:"Dodaj znajomego", pe_t:"Brak oczekujących zaproszeń", pe_s:"Nowe zaproszenia pojawią się tutaj.", rq_in:"Chce zostać Twoim znajomym", rq_out:"Zaproszenie wysłane", acc:"Przyjmij", dec:"Odrzuć", cnc:"Anuluj", wr:"Napisz", no_on_t:"Nikt nie jest teraz online", no_on_s:"Znajomi pojawią się tutaj, gdy się zalogują.", no_f_t:"Nie masz jeszcze znajomych", no_f_s:"Wyślij zaproszenie, żeby zacząć rozmowę.", add_h:"Wpisz nazwę użytkownika osoby, którą chcesz zaprosić.", send:"Wyślij", e_self:"Nie możesz dodać samego siebie.", e_nou:"Nie ma użytkownika o tej nazwie.", e_alr:"Już jesteście znajomymi.", e_snt:"Zaproszenie już wysłane.", t_snt:"Wysłano zaproszenie do {u}", t_add_ok:"Dodano znajomego: {u}", ng_photo:"Dodaj zdjęcie grupy", ph_g:"Nazwa grupy", pick_h:"Kliknij znajomych, których chcesz dodać", picked:"Wybrano: {n}", add_first:"Najpierw dodaj znajomych.", e_pick:"Wybierz przynajmniej jedną osobę.", mk_g:"Utwórz grupę", s_img_t:"Wyślij zdjęcie", ph_m:"Napisz wiadomość…", emoji:"Emoji", rec_t:"Nagraj wiadomość głosową", more_r:"Więcej reakcji", cs_t:"To początek rozmowy", cs_s:"Napisz pierwszą wiadomość.", photo:"zdjęcie", play:"Odtwórz", sv:"Wyślij głosówkę", e_rec:"Ta przeglądarka nie obsługuje nagrywania", e_mic:"Brak zgody na mikrofon", e_play:"Nie można odtworzyć nagrania", e_full:"Brak miejsca w pamięci przeglądarki" },
+en: { e_net:"Can't reach the server. Please try again.", e_confirm:"Account created, but Supabase requires email confirmation - turn off \"Confirm email\".", e_send:"Couldn't send the message", e_up:"Couldn't upload the file", cfg_t:"Server not configured", cfg_s:"Set SUPABASE_URL and SUPABASE_KEY at the top of the script in index.html.", au_in:"Sign in with your username and password.", au_up:"Create an account - just a username and password.", u:"Username", p:"Password", p2:"Repeat password", rem:"Stay signed in", b_up:"Create account", b_in:"Sign in", to_in:"I already have an account - sign in", to_up:"No account yet - sign up", e_name:"Username: 3-20 characters (letters, digits, _ . -).", e_plen:"Password must be at least 6 characters.", e_pm:"Passwords don't match.", e_taken:"That username is already taken.", e_login:"Wrong username or password.", lang:"Language", search:"Search", search_t:"Search (Ctrl+K)", friends:"Friends", grp:"Group", grp_new:"New group", prof:"Profile", prof_t:"Profile and settings", s_msg:"messages", s_img:"photos", s_voi:"voice notes", mem_n:"Members: {n}", gp_ch:"Change group photo", del:"Remove", mems:"Members", owner:"creator", close:"Close", info_t:"Conversation info", ph_s:"Search people and chats", none:"No results", ph_ch:"Change photo", ph_rm:"Remove photo", st_you:"Your status", logout:"Sign out", e_file:"Choose an image file", st_on:"Online", st_away:"Be right back", st_dnd:"Do not disturb", st_off:"Offline", t_all:"All", t_pend:"Pending", t_add:"Add", add_f:"Add friend", pe_t:"No pending requests", pe_s:"New friend requests will show up here.", rq_in:"Wants to be your friend", rq_out:"Request sent", acc:"Accept", dec:"Decline", cnc:"Cancel", wr:"Message", no_on_t:"Nobody is online right now", no_on_s:"Your friends will appear here when they sign in.", no_f_t:"You don't have any friends yet", no_f_s:"Send a request to start chatting.", add_h:"Enter the username of the person you want to invite.", send:"Send", e_self:"You can't add yourself.", e_nou:"There is no user with that name.", e_alr:"You're already friends.", e_snt:"Request already sent.", t_snt:"Request sent to {u}", t_add_ok:"Friend added: {u}", ng_photo:"Add group photo", ph_g:"Group name", pick_h:"Tap the friends you want to add", picked:"Selected: {n}", add_first:"Add some friends first.", e_pick:"Pick at least one person.", mk_g:"Create group", s_img_t:"Send a photo", ph_m:"Write a message…", emoji:"Emoji", rec_t:"Record a voice message", more_r:"More reactions", cs_t:"This is the start of the conversation", cs_s:"Write the first message.", photo:"photo", play:"Play", sv:"Send voice message", e_rec:"This browser doesn't support recording", e_mic:"Microphone access denied", e_play:"Can't play this recording", e_full:"Browser storage is full" },
+"en-GB": { au_in:"Log in with your username and password.", b_in:"Log in", to_in:"I already have an account - log in", rem:"Stay logged in", logout:"Log out", e_pm:"Passwords do not match.", e_alr:"You are already friends.", e_full:"Browser storage is full." },
+de: { e_net:"Server nicht erreichbar. Bitte erneut versuchen.", e_confirm:"Konto erstellt, aber Supabase verlangt eine E-Mail-Bestätigung - deaktiviere \"Confirm email\".", e_send:"Nachricht konnte nicht gesendet werden", e_up:"Datei konnte nicht hochgeladen werden", cfg_t:"Server nicht konfiguriert", cfg_s:"Trage SUPABASE_URL und SUPABASE_KEY am Anfang des Skripts in index.html ein.", au_in:"Melde dich mit Benutzername und Passwort an.", au_up:"Konto erstellen - Benutzername und Passwort genügen.", u:"Benutzername", p:"Passwort", p2:"Passwort wiederholen", rem:"Angemeldet bleiben", b_up:"Konto erstellen", b_in:"Anmelden", to_in:"Ich habe schon ein Konto - anmelden", to_up:"Noch kein Konto - registrieren", e_name:"Name: 3-20 Zeichen (Buchstaben, Ziffern, _ . -).", e_plen:"Das Passwort muss mindestens 6 Zeichen haben.", e_pm:"Die Passwörter stimmen nicht überein.", e_taken:"Dieser Name ist bereits vergeben.", e_login:"Falscher Benutzername oder falsches Passwort.", lang:"Sprache", search:"Suchen", search_t:"Suchen (Strg+K)", friends:"Freunde", grp:"Gruppe", grp_new:"Neue Gruppe", prof:"Profil", prof_t:"Profil und Einstellungen", s_msg:"Nachrichten", s_img:"Fotos", s_voi:"Sprachnachrichten", mem_n:"Mitglieder: {n}", gp_ch:"Gruppenfoto ändern", del:"Entfernen", mems:"Mitglieder", owner:"Ersteller", close:"Schließen", info_t:"Infos zur Unterhaltung", ph_s:"Personen und Chats suchen", none:"Keine Ergebnisse", ph_ch:"Foto ändern", ph_rm:"Foto entfernen", st_you:"Dein Status", logout:"Abmelden", e_file:"Wähle eine Bilddatei", st_on:"Online", st_away:"Bin gleich zurück", st_dnd:"Nicht stören", st_off:"Offline", t_all:"Alle", t_pend:"Ausstehend", t_add:"Hinzufügen", add_f:"Freund hinzufügen", pe_t:"Keine offenen Anfragen", pe_s:"Neue Freundschaftsanfragen erscheinen hier.", rq_in:"Möchte dein Freund sein", rq_out:"Anfrage gesendet", acc:"Annehmen", dec:"Ablehnen", cnc:"Abbrechen", wr:"Schreiben", no_on_t:"Gerade ist niemand online", no_on_s:"Deine Freunde erscheinen hier, sobald sie sich anmelden.", no_f_t:"Du hast noch keine Freunde", no_f_s:"Sende eine Anfrage, um zu chatten.", add_h:"Gib den Benutzernamen der Person ein, die du einladen möchtest.", send:"Senden", e_self:"Du kannst dich nicht selbst hinzufügen.", e_nou:"Es gibt keinen Benutzer mit diesem Namen.", e_alr:"Ihr seid bereits befreundet.", e_snt:"Anfrage bereits gesendet.", t_snt:"Anfrage an {u} gesendet", t_add_ok:"Freund hinzugefügt: {u}", ng_photo:"Gruppenfoto hinzufügen", ph_g:"Gruppenname", pick_h:"Tippe auf die Freunde, die du hinzufügen möchtest", picked:"Ausgewählt: {n}", add_first:"Füge zuerst Freunde hinzu.", e_pick:"Wähle mindestens eine Person aus.", mk_g:"Gruppe erstellen", s_img_t:"Foto senden", ph_m:"Nachricht schreiben…", emoji:"Emoji", rec_t:"Sprachnachricht aufnehmen", more_r:"Weitere Reaktionen", cs_t:"Hier beginnt die Unterhaltung", cs_s:"Schreibe die erste Nachricht.", photo:"Foto", play:"Abspielen", sv:"Sprachnachricht senden", e_rec:"Dieser Browser unterstützt keine Aufnahmen", e_mic:"Kein Zugriff auf das Mikrofon", e_play:"Aufnahme kann nicht abgespielt werden", e_full:"Der Browserspeicher ist voll" },
+es: { e_net:"No se puede contactar con el servidor. Inténtalo de nuevo.", e_confirm:"Cuenta creada, pero Supabase exige confirmar el correo: desactiva \"Confirm email\".", e_send:"No se pudo enviar el mensaje", e_up:"No se pudo subir el archivo", cfg_t:"Servidor sin configurar", cfg_s:"Escribe SUPABASE_URL y SUPABASE_KEY al principio del script de index.html.", au_in:"Inicia sesión con tu nombre de usuario y contraseña.", au_up:"Crea una cuenta: solo hace falta un nombre y una contraseña.", u:"Nombre de usuario", p:"Contraseña", p2:"Repite la contraseña", rem:"Mantener la sesión iniciada", b_up:"Crear cuenta", b_in:"Iniciar sesión", to_in:"Ya tengo cuenta: iniciar sesión", to_up:"No tengo cuenta: registrarme", e_name:"Nombre: de 3 a 20 caracteres (letras, números, _ . -).", e_plen:"La contraseña debe tener al menos 6 caracteres.", e_pm:"Las contraseñas no coinciden.", e_taken:"Ese nombre ya está en uso.", e_login:"Nombre de usuario o contraseña incorrectos.", lang:"Idioma", search:"Buscar", search_t:"Buscar (Ctrl+K)", friends:"Amigos", grp:"Grupo", grp_new:"Nuevo grupo", prof:"Perfil", prof_t:"Perfil y ajustes", s_msg:"mensajes", s_img:"fotos", s_voi:"notas de voz", mem_n:"Miembros: {n}", gp_ch:"Cambiar foto del grupo", del:"Quitar", mems:"Miembros", owner:"creador", close:"Cerrar", info_t:"Información de la conversación", ph_s:"Buscar personas y chats", none:"Sin resultados", ph_ch:"Cambiar foto", ph_rm:"Quitar foto", st_you:"Tu estado", logout:"Cerrar sesión", e_file:"Elige un archivo de imagen", st_on:"En línea", st_away:"Vuelvo enseguida", st_dnd:"No molestar", st_off:"Sin conexión", t_all:"Todos", t_pend:"Pendientes", t_add:"Añadir", add_f:"Añadir amigo", pe_t:"No hay solicitudes pendientes", pe_s:"Las nuevas solicitudes aparecerán aquí.", rq_in:"Quiere ser tu amigo", rq_out:"Solicitud enviada", acc:"Aceptar", dec:"Rechazar", cnc:"Cancelar", wr:"Escribir", no_on_t:"Nadie está en línea ahora", no_on_s:"Tus amigos aparecerán aquí cuando se conecten.", no_f_t:"Todavía no tienes amigos", no_f_s:"Envía una solicitud para empezar a chatear.", add_h:"Escribe el nombre de usuario de la persona que quieres invitar.", send:"Enviar", e_self:"No puedes añadirte a ti mismo.", e_nou:"No existe ningún usuario con ese nombre.", e_alr:"Ya sois amigos.", e_snt:"La solicitud ya se envió.", t_snt:"Solicitud enviada a {u}", t_add_ok:"Amigo añadido: {u}", ng_photo:"Añadir foto del grupo", ph_g:"Nombre del grupo", pick_h:"Toca a los amigos que quieres añadir", picked:"Seleccionados: {n}", add_first:"Primero añade amigos.", e_pick:"Elige al menos a una persona.", mk_g:"Crear grupo", s_img_t:"Enviar una foto", ph_m:"Escribe un mensaje…", emoji:"Emoji", rec_t:"Grabar un mensaje de voz", more_r:"Más reacciones", cs_t:"Aquí empieza la conversación", cs_s:"Escribe el primer mensaje.", photo:"foto", play:"Reproducir", sv:"Enviar mensaje de voz", e_rec:"Este navegador no permite grabar", e_mic:"Sin permiso para usar el micrófono", e_play:"No se puede reproducir la grabación", e_full:"El almacenamiento del navegador está lleno" },
+fr: { e_net:"Serveur injoignable. Réessaie.", e_confirm:"Compte créé, mais Supabase exige la confirmation par e-mail : désactive \"Confirm email\".", e_send:"Impossible d'envoyer le message", e_up:"Impossible d'envoyer le fichier", cfg_t:"Serveur non configuré", cfg_s:"Renseigne SUPABASE_URL et SUPABASE_KEY au début du script dans index.html.", au_in:"Connecte-toi avec ton nom d'utilisateur et ton mot de passe.", au_up:"Crée un compte : un nom et un mot de passe suffisent.", u:"Nom d'utilisateur", p:"Mot de passe", p2:"Répète le mot de passe", rem:"Rester connecté", b_up:"Créer un compte", b_in:"Se connecter", to_in:"J'ai déjà un compte : me connecter", to_up:"Pas de compte : s'inscrire", e_name:"Nom : 3 à 20 caractères (lettres, chiffres, _ . -).", e_plen:"Le mot de passe doit comporter au moins 6 caractères.", e_pm:"Les mots de passe ne correspondent pas.", e_taken:"Ce nom est déjà pris.", e_login:"Nom d'utilisateur ou mot de passe incorrect.", lang:"Langue", search:"Rechercher", search_t:"Rechercher (Ctrl+K)", friends:"Amis", grp:"Groupe", grp_new:"Nouveau groupe", prof:"Profil", prof_t:"Profil et réglages", s_msg:"messages", s_img:"photos", s_voi:"messages vocaux", mem_n:"Membres : {n}", gp_ch:"Changer la photo du groupe", del:"Retirer", mems:"Membres", owner:"créateur", close:"Fermer", info_t:"Infos sur la conversation", ph_s:"Rechercher des personnes et des discussions", none:"Aucun résultat", ph_ch:"Changer la photo", ph_rm:"Supprimer la photo", st_you:"Ton statut", logout:"Se déconnecter", e_file:"Choisis un fichier image", st_on:"En ligne", st_away:"De retour bientôt", st_dnd:"Ne pas déranger", st_off:"Hors ligne", t_all:"Tous", t_pend:"En attente", t_add:"Ajouter", add_f:"Ajouter un ami", pe_t:"Aucune demande en attente", pe_s:"Les nouvelles demandes apparaîtront ici.", rq_in:"Veut devenir ton ami", rq_out:"Demande envoyée", acc:"Accepter", dec:"Refuser", cnc:"Annuler", wr:"Écrire", no_on_t:"Personne n'est en ligne pour l'instant", no_on_s:"Tes amis apparaîtront ici quand ils se connecteront.", no_f_t:"Tu n'as pas encore d'amis", no_f_s:"Envoie une demande pour commencer à discuter.", add_h:"Saisis le nom d'utilisateur de la personne que tu veux inviter.", send:"Envoyer", e_self:"Tu ne peux pas t'ajouter toi-même.", e_nou:"Aucun utilisateur ne porte ce nom.", e_alr:"Vous êtes déjà amis.", e_snt:"Demande déjà envoyée.", t_snt:"Demande envoyée à {u}", t_add_ok:"Ami ajouté : {u}", ng_photo:"Ajouter une photo de groupe", ph_g:"Nom du groupe", pick_h:"Touche les amis que tu veux ajouter", picked:"Sélectionnés : {n}", add_first:"Ajoute d'abord des amis.", e_pick:"Choisis au moins une personne.", mk_g:"Créer le groupe", s_img_t:"Envoyer une photo", ph_m:"Écris un message…", emoji:"Emoji", rec_t:"Enregistrer un message vocal", more_r:"Plus de réactions", cs_t:"Voici le début de la conversation", cs_s:"Écris le premier message.", photo:"photo", play:"Lire", sv:"Envoyer le message vocal", e_rec:"Ce navigateur ne permet pas l'enregistrement", e_mic:"Accès au micro refusé", e_play:"Impossible de lire l'enregistrement", e_full:"Le stockage du navigateur est plein" },
+it: { e_net:"Server non raggiungibile. Riprova.", e_confirm:"Account creato, ma Supabase richiede la conferma email: disattiva \"Confirm email\".", e_send:"Impossibile inviare il messaggio", e_up:"Impossibile caricare il file", cfg_t:"Server non configurato", cfg_s:"Inserisci SUPABASE_URL e SUPABASE_KEY all'inizio dello script in index.html.", au_in:"Accedi con nome utente e password.", au_up:"Crea un account: bastano nome utente e password.", u:"Nome utente", p:"Password", p2:"Ripeti la password", rem:"Resta connesso", b_up:"Crea account", b_in:"Accedi", to_in:"Ho già un account: accedi", to_up:"Non ho un account: registrati", e_name:"Nome: da 3 a 20 caratteri (lettere, cifre, _ . -).", e_plen:"La password deve avere almeno 6 caratteri.", e_pm:"Le password non coincidono.", e_taken:"Questo nome è già in uso.", e_login:"Nome utente o password errati.", lang:"Lingua", search:"Cerca", search_t:"Cerca (Ctrl+K)", friends:"Amici", grp:"Gruppo", grp_new:"Nuovo gruppo", prof:"Profilo", prof_t:"Profilo e impostazioni", s_msg:"messaggi", s_img:"foto", s_voi:"messaggi vocali", mem_n:"Membri: {n}", gp_ch:"Cambia foto del gruppo", del:"Rimuovi", mems:"Membri", owner:"creatore", close:"Chiudi", info_t:"Info sulla conversazione", ph_s:"Cerca persone e chat", none:"Nessun risultato", ph_ch:"Cambia foto", ph_rm:"Rimuovi foto", st_you:"Il tuo stato", logout:"Esci", e_file:"Scegli un file immagine", st_on:"Online", st_away:"Torno subito", st_dnd:"Non disturbare", st_off:"Offline", t_all:"Tutti", t_pend:"In attesa", t_add:"Aggiungi", add_f:"Aggiungi amico", pe_t:"Nessuna richiesta in attesa", pe_s:"Le nuove richieste appariranno qui.", rq_in:"Vuole essere tuo amico", rq_out:"Richiesta inviata", acc:"Accetta", dec:"Rifiuta", cnc:"Annulla", wr:"Scrivi", no_on_t:"Al momento nessuno è online", no_on_s:"I tuoi amici appariranno qui quando accederanno.", no_f_t:"Non hai ancora amici", no_f_s:"Invia una richiesta per iniziare a chattare.", add_h:"Inserisci il nome utente della persona che vuoi invitare.", send:"Invia", e_self:"Non puoi aggiungere te stesso.", e_nou:"Non esiste nessun utente con questo nome.", e_alr:"Siete già amici.", e_snt:"Richiesta già inviata.", t_snt:"Richiesta inviata a {u}", t_add_ok:"Amico aggiunto: {u}", ng_photo:"Aggiungi foto del gruppo", ph_g:"Nome del gruppo", pick_h:"Tocca gli amici che vuoi aggiungere", picked:"Selezionati: {n}", add_first:"Prima aggiungi degli amici.", e_pick:"Scegli almeno una persona.", mk_g:"Crea gruppo", s_img_t:"Invia una foto", ph_m:"Scrivi un messaggio…", emoji:"Emoji", rec_t:"Registra un messaggio vocale", more_r:"Altre reazioni", cs_t:"Qui inizia la conversazione", cs_s:"Scrivi il primo messaggio.", photo:"foto", play:"Riproduci", sv:"Invia messaggio vocale", e_rec:"Questo browser non supporta la registrazione", e_mic:"Accesso al microfono negato", e_play:"Impossibile riprodurre la registrazione", e_full:"La memoria del browser è piena" }
+};
+function detectLang() {
+  try { const s = localStorage.getItem("dx_lang"); if (s && LANGS[s]) return s; } catch {}
+  const n = (navigator.language || "en").toLowerCase();
+  if (/^en-(gb|au|nz|ie|in|za)$/.test(n)) return "en-GB";
+  const b = n.split("-")[0];
+  return LANGS[b] ? b : "en";
+}
+let lang = detectLang();
+const tr = (k, v) => {
+  let s = T[lang] && T[lang][k];
+  if (s === undefined && lang === "en-GB") s = T.en[k];
+  if (s === undefined) s = T.en[k];
+  if (s === undefined) s = T.pl[k];
+  if (s === undefined) s = k;
+  if (v) for (const x in v) s = s.split("{" + x + "}").join(v[x]);
+  return s;
+};
+const ST = k => tr("st_" + k);
+const langSelect = id => `<select id="${id}" class="lsel" aria-label="${tr("lang")}">${Object.entries(LANGS).map(([k, v]) => `<option value="${k}" ${k === lang ? "selected" : ""}>${v}</option>`).join("")}</select>`;
+function setLang(l) {
+  lang = l; try { localStorage.setItem("dx_lang", l); } catch {}
+  document.documentElement.lang = l;
+  S.me ? app() : authView();
+}
+
+
 /* ===== Własne ikony (rysowane ręcznie) i logo ===== */
 const I = {
   users: '<circle cx="9" cy="8" r="3.2"/><path d="M3 19c0-3.3 2.7-5.5 6-5.5s6 2.2 6 5.5"/><circle cx="17" cy="9" r="2.4"/><path d="M17.5 14c2.2.3 3.5 2 3.5 4.5"/>',
@@ -241,56 +282,36 @@ const ic = (n, s = 20) => `<svg class="ic" width="${Math.round(s)}" height="${Ma
 // Logo Kometa: jasna głowa komety ze świetlistym ogonem
 const LOGO = `<svg class="logo" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="18" fill="url(#kbg)"/><circle cx="42" cy="22" r="18" fill="url(#kg3)"/><path d="M35.3 15.3C28 26 18 38 9 55C24 50 38 43 48.7 28.7Z" fill="url(#kg2)"/><path d="M33 31C27 36 20 44 16 54" stroke="url(#kg2)" stroke-width="2.2" fill="none" stroke-linecap="round"/><circle cx="42" cy="22" r="9.5" fill="url(#kg1)"/><circle cx="39.3" cy="19.3" r="3" fill="#fff" fill-opacity=".75"/></svg>`;
 
+
+/* ===== Konfiguracja Supabase (wpisz swoje dane) ===== */
+// Supabase: Project Settings -> API. Wklej Project URL oraz klucz "anon" / "publishable". NIE wklejaj klucza service_role!
+const SUPABASE_URL = "https://TWOJ-PROJEKT.supabase.co";
+const SUPABASE_KEY = "TWOJ-KLUCZ-ANON-LUB-PUBLISHABLE";
+// Konta są tworzone na sztucznych adresach emailowych (nic na nie nie wysyłamy). Domena musi istnieć, bo Supabase sprawdza adresy.
+const EMAIL_DOMAIN = "gmail.com";
+const configured = !/TWOJ/.test(SUPABASE_URL + SUPABASE_KEY);
+const sb = configured && window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY) : null;
+
 /* ===== Pomocnicze ===== */
 const $ = s => document.querySelector(s);
-const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const hue = n => { let h = 0; for (const c of n) h = (h * 31 + c.charCodeAt(0)) % 360; return h; };
 const grad = n => { const h = hue(n); return `linear-gradient(135deg,hsl(${h} 62% 50%),hsl(${(h + 35) % 360} 62% 32%))`; };
-const pic = n => db.users[n] && db.users[n].pic;
-const av = (n, p, s = 40, x = "") => `<span class="avw" style="--s:${s}px"><span class="av" style="background:${grad(n)}">${pic(n) ? `<img src="${pic(n)}" alt="">` : esc(n.slice(0, 2).toUpperCase())}</span>${p ? `<i class="dot ${p}"></i>` : ""}${x}</span>`;
-const gav = (n, s = 44, x = "", p = null) => `<span class="avw" style="--s:${s}px"><span class="av hex" style="background:${grad(n)}">${p ? `<img src="${p}" alt="">` : ic("hash", s * .45)}</span>${x}</span>`;
+const S = { me: null, profiles: new Map(), friends: [], reqIn: [], reqOut: [], chats: new Map(), unread: new Map() };
+let cur = "friends", tab = "online", rec = null, info = localStorage.getItem("dx_info") === "1", skew = 0, chan = null, pollId = null, busy = false, reg = false;
+const prof = id => S.profiles.get(id) || {};
+const uname = id => prof(id).username || "?";
+const av = (id, p, s = 40, x = "") => { const n = uname(id), pc = prof(id).pic; return `<span class="avw" style="--s:${s}px"><span class="av" style="background:${grad(n)}">${pc ? `<img src="${esc(pc)}" alt="">` : esc(n.slice(0, 2).toUpperCase())}</span>${p ? `<i class="dot ${p}"></i>` : ""}${x}</span>`; };
+const gav = (n, s = 44, x = "", p = null) => `<span class="avw" style="--s:${s}px"><span class="av hex" style="background:${grad(n || "g")}">${p ? `<img src="${esc(p)}" alt="">` : ic("hash", s * .45)}</span>${x}</span>`;
 // Emoji w wybieraczu i reakcjach to emoji systemowe, ikony interfejsu są własne
 const EMOJI = "😀 😂 🤣 😊 😍 😘 😎 🤔 😅 😭 😡 😴 🥳 🤯 😱 🙄 👍 👎 👏 🙏 💪 🔥 ❤️ 💙 💔 ✨ 🎉 💯 ✅ ❌ 👀 🤝 😜 😇 🥺 😤 🤗 😬 🙃 😏 🤩 😢 🥰 😋 🤪 🫡 🐶 🐱 🍕 🍔 🍺 ⚽ 🎮 🎵 🚀 🌈 ☀️ 🌙".split(" ");
 const QUICK = ["😂", "❤️", "👍"];
-const STXT = { on: "Online", away: "Zaraz wracam", dnd: "Nie przeszkadzać", off: "Offline" };
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
-
-/* ===== Dane (localStorage) - jedyna warstwa do podmiany na prawdziwy backend ===== */
-const KEY = "doxword_db_v1", SEEN = "doxword_seen";
-const init = () => ({ users: {}, friends: {}, req: {}, chats: {} });
-const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || init(); } catch { return init(); } };
-let db = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(db)); } catch { toast("Brak miejsca w pamięci przeglądarki"); } };
-const hash = async s => {
-  if (!(window.crypto && crypto.subtle)) return btoa(unescape(encodeURIComponent(s)));
-  const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("doxword:" + s));
-  return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join("");
-};
-const seen = () => { try { return JSON.parse(localStorage.getItem(SEEN)) || {}; } catch { return {}; } };
-const beat = () => { if (!me) return; const s = seen(); s[me] = Date.now(); try { localStorage.setItem(SEEN, JSON.stringify(s)); } catch {} };
-const pres = u => { const t = seen()[u]; if (!db.users[u] || !t || Date.now() - t > 30000) return "off"; return db.users[u].st || "on"; };
-const readMap = () => { try { return JSON.parse(localStorage.getItem("dx_read_" + me)) || {}; } catch { return {}; } };
-const markRead = id => { const r = readMap(); r[id] = Date.now(); try { localStorage.setItem("dx_read_" + me, JSON.stringify(r)); } catch {} };
-const unread = (id, c) => { const t = readMap()[id] || 0; return c.msgs.filter(m => m.from !== me && m.t > t && (m.text || m.img || m.audio)).length; };
-
-let me = sessionStorage.getItem("dx_me") || localStorage.getItem("dx_me");
-if (me && !db.users[me]) me = null;
-let cur = "friends", tab = "online", rec = null, info = localStorage.getItem("dx_info") === "1";
-
-const dmId = (a, b) => "dm:" + [a, b].sort().join("|");
-const friendsOf = u => db.friends[u] || [];
-const reqOf = u => db.req[u] || [];
-const myChats = () => Object.entries(db.chats).filter(([, c]) => c.members.includes(me));
-const title = c => c.group ? c.name : c.members.find(m => m !== me) || "?";
-const lastT = c => c.msgs.length ? c.msgs[c.msgs.length - 1].t : 0;
-function ensureDm(a, b) {
-  const id = dmId(a, b);
-  if (!db.chats[id]) { db.chats[id] = { group: false, members: [a, b], msgs: [] }; save(); }
-  return id;
-}
+const q = async p => { const r = await p; if (r.error) throw r.error; return r.data; };
+const uid8 = () => (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : Date.now() + "-" + Math.random().toString(36).slice(2);
 function toast(t) {
   const d = document.createElement("div"); d.className = "toast"; d.textContent = t;
-  document.body.append(d); setTimeout(() => d.remove(), 2600);
+  document.body.append(d); setTimeout(() => d.remove(), 2800);
 }
 function modal(html) {
   const m = document.createElement("div"); m.className = "modal"; m.innerHTML = html; document.body.append(m);
@@ -298,91 +319,260 @@ function modal(html) {
   return m;
 }
 
-/* ===== Logowanie ===== */
+/* ===== Obecność i czaty - pomocnicze ===== */
+const nowS = () => Date.now() + skew;
+const pres = id => {
+  if (S.me && id === S.me.id) return S.me.status || "on";
+  const p = prof(id); if (!p.last_seen || nowS() - Date.parse(p.last_seen) > 45000) return "off";
+  return p.status || "on";
+};
+const chatList = () => [...S.chats.values()].sort((a, b) => b.last_at - a.last_at);
+const other = c => c.members.find(u => u !== S.me.id);
+const ctitle = c => c.is_group ? (c.name || "") : uname(other(c));
+const dmWith = u => [...S.chats.values()].find(c => !c.is_group && c.members.includes(u));
+
+/* ===== Warstwa danych (Supabase) ===== */
+async function sha(s) {
+  if (window.crypto && crypto.subtle) { const b = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("kometa:" + s)); return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, "0")).join(""); }
+  return [...new TextEncoder().encode(s)].map(x => x.toString(16).padStart(2, "0")).join("").slice(0, 60);
+}
+const emailOf = async u => "u" + (await sha(u)).slice(0, 40) + "@" + EMAIL_DOMAIN;
+async function heartbeat() {
+  try { const t = await q(sb.rpc("heartbeat")); const ms = Date.parse(t); if (ms) skew = ms - Date.now(); } catch (e) { console.warn(e); }
+}
+async function loadSocial() {
+  const me = S.me.id;
+  const [fr, cms] = await Promise.all([
+    q(sb.from("friendships").select("requester,addressee,status")),
+    q(sb.from("chat_members").select("chat_id").eq("user_id", me))
+  ]);
+  const friends = [], reqIn = [], reqOut = [];
+  fr.forEach(f => { const o = f.requester === me ? f.addressee : f.requester; if (f.status === "accepted") friends.push(o); else if (f.addressee === me) reqIn.push(o); else reqOut.push(o); });
+  const ids = cms.map(c => c.chat_id);
+  let chats = [], members = [];
+  if (ids.length) [chats, members] = await Promise.all([
+    q(sb.from("chats").select("id,is_group,name,pic,owner,last_at").in("id", ids)),
+    q(sb.from("chat_members").select("chat_id,user_id").in("chat_id", ids))
+  ]);
+  const need = new Set([me, ...friends, ...reqIn, ...reqOut, ...members.map(m => m.user_id)]);
+  const ps = await q(sb.from("profiles").select("id,username,status,pic,last_seen").in("id", [...need]));
+  ps.forEach(p => S.profiles.set(p.id, p));
+  S.me = S.profiles.get(me) || S.me;
+  const old = S.chats; S.chats = new Map();
+  chats.forEach(c => {
+    const prev = old.get(c.id);
+    S.chats.set(c.id, { id: c.id, is_group: c.is_group, name: c.name, pic: c.pic, owner: c.owner, last_at: Date.parse(c.last_at) || 0, members: members.filter(m => m.chat_id === c.id).map(m => m.user_id), msgs: prev ? prev.msgs : [], loaded: prev ? prev.loaded : false, sig: prev ? prev.sig : "" });
+  });
+  S.friends = friends; S.reqIn = reqIn; S.reqOut = reqOut;
+  try { const un = await q(sb.rpc("unread_counts")); const m = new Map(un.map(r => [r.chat_id, Number(r.n)])); if (S.chats.has(cur)) m.set(cur, 0); S.unread = m; } catch (e) { console.warn(e); }
+}
+const urlCache = new Map();
+const urlOf = p => { const c = p && urlCache.get(p); return c && c.exp > Date.now() ? c.url : null; };
+async function signAll(paths) {
+  const need = [...new Set(paths.filter(p => p && !urlOf(p)))]; if (!need.length) return;
+  const { data, error } = await sb.storage.from("chat-media").createSignedUrls(need, 21600);
+  if (error) { console.warn(error); return; }
+  data.forEach(d => { if (d.signedUrl) urlCache.set(d.path, { url: d.signedUrl, exp: Date.now() + 21000 * 1000 }); });
+}
+function toMsg(r) {
+  const m = { id: r.id, from: r.sender, t: Date.parse(r.created_at), kind: r.kind, dur: r.dur, pk: r.peaks, r: {} };
+  if (r.kind === "text") m.text = r.body; else if (r.kind === "img") m.img = urlOf(r.path); else if (r.kind === "audio") m.audio = urlOf(r.path);
+  return m;
+}
+const sigOf = msgs => msgs.map(m => m.id + Object.keys(m.r).sort().map(k => k + m.r[k].slice().sort().join(",")).join(";")).join("|");
+function applyReaction(m, e, u, active) {
+  const s = m.r[e] = m.r[e] || []; const i = s.indexOf(u);
+  if (active && i < 0) s.push(u); if (!active && i >= 0) s.splice(i, 1);
+  if (!s.length) delete m.r[e];
+}
+async function loadMsgs(id) {
+  const c = S.chats.get(id); if (!c) return false;
+  const rows = await q(sb.from("messages").select("id,sender,kind,body,path,dur,peaks,created_at,reactions(user_id,emoji,active)").eq("chat_id", id).order("created_at", { ascending: false }).limit(200));
+  rows.reverse();
+  await signAll(rows.map(r => r.path));
+  const msgs = rows.map(r => { const m = toMsg(r); (r.reactions || []).forEach(x => { if (x.active) applyReaction(m, x.emoji, x.user_id, true); }); return m; });
+  const sig = sigOf(msgs), changed = sig !== c.sig || !c.loaded;
+  c.msgs = msgs; c.sig = sig; c.loaded = true;
+  if (msgs.length) c.last_at = Math.max(c.last_at, msgs[msgs.length - 1].t);
+  return changed;
+}
+function markRead(id) { S.unread.set(id, 0); sb.rpc("mark_read", { c: id }).then(r => { if (r.error) console.warn(r.error); }); }
+async function sendRow(chatId, row) {
+  try {
+    const d = await q(sb.from("messages").insert({ chat_id: chatId, sender: S.me.id, ...row }).select("id,sender,kind,body,path,dur,peaks,created_at").single());
+    await signAll([d.path]); addMsg(chatId, toMsg(d));
+  } catch (e) { console.error(e); toast(tr("e_send")); }
+}
+function addMsg(chatId, m) {
+  const c = S.chats.get(chatId); if (!c) return;
+  if (c.msgs.some(x => x.id === m.id)) return;
+  c.msgs.push(m); c.sig = sigOf(c.msgs); c.last_at = Math.max(c.last_at, m.t);
+  if (cur === chatId) drawMsgs(true); drawDock();
+}
+async function onMsg(p) {
+  const r = p.new; if (!r) return;
+  const c = S.chats.get(r.chat_id);
+  if (!c) { try { await loadSocial(); refresh(); } catch (e) { console.warn(e); } return; }
+  if (c.msgs.some(x => x.id === r.id)) return;
+  await signAll([r.path]);
+  const m = toMsg(r);
+  if (c.loaded) { c.msgs.push(m); c.sig = sigOf(c.msgs); }
+  c.last_at = Math.max(c.last_at, m.t);
+  if (r.sender !== S.me.id) { if (cur === r.chat_id && !document.hidden) markRead(r.chat_id); else S.unread.set(r.chat_id, (S.unread.get(r.chat_id) || 0) + 1); }
+  if (cur === r.chat_id) drawMsgs(true);
+  drawDock(); drawAside();
+}
+function onReact(p) {
+  const r = p.new; if (!r || !r.message_id) return;
+  for (const c of S.chats.values()) {
+    const m = c.msgs.find(x => x.id === r.message_id);
+    if (m) { applyReaction(m, r.emoji, r.user_id, !!r.active); c.sig = sigOf(c.msgs); if (cur === c.id) drawMsgs(); return; }
+  }
+}
+function startLive() {
+  stopLive();
+  chan = sb.channel("kometa-" + S.me.id)
+    .on("postgres_changes", { event: "INSERT", schema: "public", table: "messages" }, onMsg)
+    .on("postgres_changes", { event: "*", schema: "public", table: "reactions" }, onReact)
+    .subscribe();
+  pollId = setInterval(tick, 10000);
+}
+function stopLive() { if (chan) { sb.removeChannel(chan); chan = null; } if (pollId) { clearInterval(pollId); pollId = null; } }
+async function tick() {
+  if (!S.me) return;
+  await heartbeat();
+  try {
+    await loadSocial();
+    if (cur !== "friends" && S.chats.has(cur)) { if (await loadMsgs(cur)) drawMsgs(); }
+  } catch (e) { console.warn(e); }
+  refresh();
+}
+async function up(bucket, path, blob, type) {
+  const { error } = await sb.storage.from(bucket).upload(path, blob, { contentType: type, cacheControl: "3600" });
+  if (error) throw error;
+}
+async function uploadAvatar(prefix, dataUrl) {
+  const blob = await (await fetch(dataUrl)).blob();
+  const path = `${prefix}/avatar-${Date.now()}.jpg`;
+  await up("avatars", path, blob, "image/jpeg");
+  return sb.storage.from("avatars").getPublicUrl(path).data.publicUrl;
+}
+
+/* ===== Start, logowanie ===== */
+function setupView() {
+  $("#root").innerHTML = `<div class="auth"><div class="card"><div class="hero">${LOGO}<h1>Kometa</h1></div>
+    <b class="ht" style="font-size:18px">${esc(configured ? tr("e_net") : tr("cfg_t"))}</b><div class="mut">${esc(configured ? "supabase-js" : tr("cfg_s"))}</div></div></div>`;
+}
 function authView() {
-  let reg = false;
   const draw = () => {
     $("#root").innerHTML = `<div class="auth"><form class="card" id="af">
-      <div class="hero">${LOGO}<h1>Kometa</h1><div class="mut">${reg ? "Załóż konto - wystarczy nazwa i hasło." : "Zaloguj się nazwą użytkownika i hasłem."}</div></div>
-      <input id="lu" placeholder="Nazwa użytkownika" autocomplete="username" maxlength="20" required>
-      <input id="lp" type="password" placeholder="Hasło" autocomplete="${reg ? "new-password" : "current-password"}" required>
-      ${reg ? `<input id="lp2" type="password" placeholder="Powtórz hasło" autocomplete="new-password" required>` : ""}
-      <label class="chk"><input type="checkbox" id="rem" checked>Zostań zalogowany</label>
+      <div class="hero">${LOGO}<h1>Kometa</h1><div class="mut">${reg ? tr("au_up") : tr("au_in")}</div></div>
+      <input id="lu" placeholder="${tr("u")}" autocomplete="username" maxlength="20" required>
+      <input id="lp" type="password" placeholder="${tr("p")}" autocomplete="${reg ? "new-password" : "current-password"}" required>
+      ${reg ? `<input id="lp2" type="password" placeholder="${tr("p2")}" autocomplete="new-password" required>` : ""}
+      <label class="chk"><input type="checkbox" id="rem" checked>${tr("rem")}</label>
       <div class="err" id="er"></div>
-      <button class="pri" type="submit">${reg ? "Utwórz konto" : "Zaloguj się"}</button>
-      <button class="link" type="button" id="sw">${reg ? "Mam już konto - zaloguj się" : "Nie mam konta - zarejestruj się"}</button>
+      <button class="pri" type="submit">${reg ? tr("b_up") : tr("b_in")}</button>
+      <button class="link" type="button" id="sw">${reg ? tr("to_in") : tr("to_up")}</button>
+      ${langSelect("lsel")}
     </form></div>`;
     $("#sw").onclick = () => { reg = !reg; draw(); };
+    $("#lsel").onchange = e => setLang(e.target.value);
     $("#af").onsubmit = async e => {
-      e.preventDefault();
-      const u = $("#lu").value.trim().toLowerCase(), p = $("#lp").value, er = $("#er");
-      db = load();
-      if (!/^[\p{L}\p{N}_.-]{3,20}$/u.test(u)) return er.textContent = "Nazwa: 3-20 znaków (litery, cyfry, _ . -).";
-      if (p.length < 4) return er.textContent = "Hasło musi mieć co najmniej 4 znaki.";
-      const h = await hash(p);
-      if (reg) {
-        if (p !== $("#lp2").value) return er.textContent = "Hasła nie są takie same.";
-        if (db.users[u]) return er.textContent = "Ta nazwa jest już zajęta.";
-        db.users[u] = { h, t: Date.now(), st: "on" }; db.friends[u] = []; db.req[u] = []; save();
-      } else if (!db.users[u] || db.users[u].h !== h) return er.textContent = "Zła nazwa użytkownika lub hasło.";
-      me = u;
-      ($("#rem").checked ? localStorage : sessionStorage).setItem("dx_me", u);
-      cur = "friends"; tab = "online"; app();
+      e.preventDefault(); if (busy) return;
+      const u = $("#lu").value.trim().toLowerCase(), p = $("#lp").value, er = $("#er"), btn = $("#af button[type=submit]");
+      er.textContent = "";
+      if (!/^[\p{L}\p{N}_.-]{3,20}$/u.test(u)) return er.textContent = tr("e_name");
+      if (p.length < 6) return er.textContent = tr("e_plen");
+      if (reg && p !== $("#lp2").value) return er.textContent = tr("e_pm");
+      busy = true; btn.disabled = true;
+      try {
+        const email = await emailOf(u); let user;
+        if (reg) {
+          const free = await q(sb.rpc("username_free", { u }));
+          if (!free) return er.textContent = tr("e_taken");
+          const { data, error } = await sb.auth.signUp({ email, password: p, options: { data: { username: u } } });
+          if (error) { er.textContent = /regist|exist|already/i.test(error.message) ? tr("e_taken") : error.message; return; }
+          if (!data.session) { er.textContent = tr("e_confirm"); return; }
+          user = data.user;
+        } else {
+          const { data, error } = await sb.auth.signInWithPassword({ email, password: p });
+          if (error) { er.textContent = /invalid|credentials/i.test(error.message) ? tr("e_login") : error.message; return; }
+          user = data.user;
+        }
+        if ($("#rem").checked) localStorage.removeItem("dx_norem"); else { localStorage.setItem("dx_norem", "1"); sessionStorage.setItem("dx_tab", "1"); }
+        cur = "friends"; tab = "online";
+        await enter(user);
+      } catch (err) { console.error(err); const x = $("#er"); if (x) x.textContent = tr("e_net"); }
+      finally { busy = false; const b = $("#af button[type=submit]"); if (b) b.disabled = false; }
     };
   };
   draw();
 }
-function logout() { if (rec) rec.cancel(); localStorage.removeItem("dx_me"); sessionStorage.removeItem("dx_me"); me = null; authView(); }
+async function enter(user) {
+  try {
+    const p = await q(sb.from("profiles").select("id,username,status,pic,last_seen").eq("id", user.id).single());
+    S.profiles.set(p.id, p); S.me = p;
+    await heartbeat(); await loadSocial();
+  } catch (err) {
+    console.error(err); S.me = null; await sb.auth.signOut(); authView(); const x = $("#er"); if (x) x.textContent = tr("e_net"); return;
+  }
+  app(); startLive();
+}
+async function logout() {
+  if (rec) rec.cancel(); stopLive();
+  S.me = null; S.chats = new Map(); S.profiles = new Map(); S.friends = []; S.reqIn = []; S.reqOut = []; S.unread = new Map();
+  try { await sb.auth.signOut(); } catch {}
+  authView();
+}
 
 /* ===== Szkielet aplikacji ===== */
 function app() {
-  beat();
   $("#root").innerHTML = `<div class="app" id="ap"><nav class="dock" id="dk"></nav><section class="stage" id="mn"></section><aside class="aside" id="as"></aside></div>`;
   drawDock(); openView(cur);
 }
 function drawDock() {
-  const dk = $("#dk"); if (!dk) return;
-  const chats = myChats().sort((a, b) => lastT(b[1]) - lastT(a[1]));
+  const dk = $("#dk"); if (!dk || !S.me) return;
+  const chats = chatList();
   const orb = (id, inner, label) => `<button class="orb ${cur === id ? "on" : ""}" data-id="${esc(id)}" title="${esc(label)}">${inner}<span class="ol">${esc(label)}</span></button>`;
-  const bad = (id, c) => { const n = cur !== id ? unread(id, c) : 0; return n ? `<i class="bd">${n > 99 ? "99+" : n}</i>` : ""; };
-  const rq = reqOf(me).length;
-  const p = pres(me) === "off" ? "on" : pres(me);
-  const dms = chats.filter(([, c]) => !c.group), gs = chats.filter(([, c]) => c.group);
+  const bad = id => { const n = cur !== id ? (S.unread.get(id) || 0) : 0; return n ? `<i class="bd">${n > 99 ? "99+" : n}</i>` : ""; };
+  const rq = S.reqIn.length, p = S.me.status || "on";
+  const dms = chats.filter(c => !c.is_group), gs = chats.filter(c => c.is_group);
   dk.innerHTML = `<div class="lg">${LOGO}<b>Kometa</b></div>
-    <button class="orb" id="ob-s" title="Szukaj (Ctrl+K)"><span class="av ghost" style="--s:48px">${ic("search", 20)}</span><span class="ol">Szukaj</span></button>
-    ${orb("friends", `<span class="avw" style="--s:48px"><span class="av hub">${ic("users", 22)}</span>${rq ? `<i class="bd">${rq}</i>` : ""}</span>`, "Znajomi")}
+    <button class="orb" id="ob-s" title="${tr("search_t")}"><span class="av ghost" style="--s:48px">${ic("search", 20)}</span><span class="ol">${tr("search")}</span></button>
+    ${orb("friends", `<span class="avw" style="--s:48px"><span class="av hub">${ic("users", 22)}</span>${rq ? `<i class="bd">${rq}</i>` : ""}</span>`, tr("friends"))}
     ${dms.length ? `<div class="dv"></div>` : ""}
-    ${dms.map(([id, c]) => orb(id, av(title(c), pres(title(c)), 48, bad(id, c)), title(c))).join("")}
+    ${dms.map(c => orb(c.id, av(other(c), pres(other(c)), 48, bad(c.id)), ctitle(c))).join("")}
     ${gs.length ? `<div class="dv"></div>` : ""}
-    ${gs.map(([id, c]) => orb(id, gav(c.name, 48, bad(id, c), c.pic), c.name)).join("")}
-    <button class="orb" id="ob-g" title="Nowa grupa"><span class="av ghost" style="--s:48px">${ic("plus", 20)}</span><span class="ol">Grupa</span></button>
+    ${gs.map(c => orb(c.id, gav(c.name, 48, bad(c.id), c.pic), c.name)).join("")}
+    <button class="orb" id="ob-g" title="${tr("grp_new")}"><span class="av ghost" style="--s:48px">${ic("plus", 20)}</span><span class="ol">${tr("grp")}</span></button>
     <div class="spc"></div>
-    <button class="orb" id="ob-me" title="Profil i ustawienia">${av(me, p, 44)}<span class="ol">Profil</span></button>`;
+    <button class="orb" id="ob-me" title="${tr("prof_t")}">${av(S.me.id, p, 44)}<span class="ol">${tr("prof")}</span></button>`;
   dk.querySelectorAll("[data-id]").forEach(b => b.onclick = () => openView(b.dataset.id));
   $("#ob-s").onclick = switcher; $("#ob-g").onclick = groupModal; $("#ob-me").onclick = settings;
 }
 function drawAside() {
   const a = $("#as"), ap = $("#ap"); if (!a) return;
-  const c = cur === "friends" ? null : db.chats[cur];
+  const c = cur === "friends" ? null : S.chats.get(cur);
   if (!c || !info) { ap.classList.remove("hasaside"); a.innerHTML = ""; return; }
   ap.classList.add("hasaside");
-  const t = title(c), x = `<button class="ib acx" id="ax" title="Zamknij">${ic("close")}</button>`;
-  const st = `<div class="stats"><div class="stat"><b>${c.msgs.filter(m => m.text).length}</b><span>wiadomości</span></div><div class="stat"><b>${c.msgs.filter(m => m.img).length}</b><span>zdjęć</span></div><div class="stat"><b>${c.msgs.filter(m => m.audio).length}</b><span>głosówek</span></div></div>`;
-  if (!c.group) a.innerHTML = `${x}<div class="pf">${av(t, pres(t), 112)}<div class="ht">${esc(t)}</div><div class="mut">${STXT[pres(t)]}</div></div>${st}`;
-  else a.innerHTML = `${x}<div class="pf">${gav(t, 112, "", c.pic)}<div class="ht">${esc(t)}</div><div class="mut">${c.members.length} członków</div>
-    <div class="fb"><button class="btn sm" id="gpc">${ic("camera", 16)}Zmień zdjęcie grupy</button>${c.pic ? `<button class="btn sm dng" id="gpd">${ic("trash", 16)}Usuń</button>` : ""}</div><input type="file" id="gpf" accept="image/*" hidden></div>${st}
-    <div class="lbl">Członkowie</div>${c.members.map(u => `<div class="mem">${av(u, pres(u), 36)}<div class="im"><b>${esc(u)}</b><span class="pv">${STXT[pres(u)]}</span></div>${c.owner === u ? `<span class="tag">twórca</span>` : ""}</div>`).join("")}`;
+  const t = ctitle(c), x = `<button class="ib acx" id="ax" title="${tr("close")}">${ic("close")}</button>`, ms = c.msgs;
+  const st = `<div class="stats"><div class="stat"><b>${ms.filter(m => m.kind === "text").length}</b><span>${tr("s_msg")}</span></div><div class="stat"><b>${ms.filter(m => m.kind === "img").length}</b><span>${tr("s_img")}</span></div><div class="stat"><b>${ms.filter(m => m.kind === "audio").length}</b><span>${tr("s_voi")}</span></div></div>`;
+  if (!c.is_group) a.innerHTML = `${x}<div class="pf">${av(other(c), pres(other(c)), 112)}<div class="ht">${esc(t)}</div><div class="mut">${ST(pres(other(c)))}</div></div>${st}`;
+  else a.innerHTML = `${x}<div class="pf">${gav(t, 112, "", c.pic)}<div class="ht">${esc(t)}</div><div class="mut">${tr("mem_n", { n: c.members.length })}</div>
+    <div class="fb"><button class="btn sm" id="gpc">${ic("camera", 16)}${tr("gp_ch")}</button>${c.pic ? `<button class="btn sm dng" id="gpd">${ic("trash", 16)}${tr("del")}</button>` : ""}</div><input type="file" id="gpf" accept="image/*" hidden></div>${st}
+    <div class="lbl">${tr("mems")}</div>${c.members.map(u => `<div class="mem">${av(u, pres(u), 36)}<div class="im"><b>${esc(uname(u))}</b><span class="pv">${ST(pres(u))}</span></div>${c.owner === u ? `<span class="tag">${tr("owner")}</span>` : ""}</div>`).join("")}`;
   a.querySelector("#ax").onclick = () => toggleInfo(false);
   const gf = a.querySelector("#gpf");
   if (gf) {
+    const setPic = async url => { try { await q(sb.from("chats").update({ pic: url }).eq("id", c.id)); c.pic = url; refresh(); } catch (e) { console.error(e); toast(tr("e_up")); } };
     a.querySelector("#gpc").onclick = () => gf.click();
     gf.onchange = async e => {
       const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-      if (!f.type.startsWith("image/")) return toast("Wybierz plik ze zdjęciem");
-      const d = await cropSquare(f, 192); db = load(); if (db.chats[cur]) { db.chats[cur].pic = d; save(); } refresh();
+      if (!f.type.startsWith("image/")) return toast(tr("e_file"));
+      try { setPic(await uploadAvatar("g/" + c.id, await cropSquare(f, 192))); } catch (err) { console.error(err); toast(tr("e_up")); }
     };
-    const gd = a.querySelector("#gpd");
-    if (gd) gd.onclick = () => { db = load(); if (db.chats[cur]) { delete db.chats[cur].pic; save(); } refresh(); };
+    const gd = a.querySelector("#gpd"); if (gd) gd.onclick = () => setPic(null);
   }
 }
 function toggleInfo(v) {
@@ -391,13 +581,14 @@ function toggleInfo(v) {
   drawAside(); drawHead();
 }
 function drawHead() {
-  const h = $("#hd"), c = db.chats[cur]; if (!h || !c) return;
-  const t = title(c);
-  h.innerHTML = `${c.group ? gav(t, 46, "", c.pic) : av(t, pres(t), 46)}<div class="im"><b class="ht">${esc(t)}</b><span class="pv">${c.group ? esc(c.members.join(", ")) : STXT[pres(t)]}</span></div><button class="ib ${info ? "act" : ""}" id="bin" title="Informacje o rozmowie">${ic("info", 22)}</button>`;
+  const h = $("#hd"), c = S.chats.get(cur); if (!h || !c) return;
+  const t = ctitle(c), o = other(c);
+  h.innerHTML = `${c.is_group ? gav(t, 46, "", c.pic) : av(o, pres(o), 46)}<div class="im"><b class="ht">${esc(t)}</b><span class="pv">${c.is_group ? esc(c.members.map(uname).join(", ")) : ST(pres(o))}</span></div><button class="ib ${info ? "act" : ""}" id="bin" title="${tr("info_t")}">${ic("info", 22)}</button>`;
   $("#bin").onclick = () => toggleInfo();
 }
 function refresh() {
-  if (!me || !$("#dk")) return;
+  if (!S.me || !$("#dk")) return;
+  if (cur !== "friends" && !S.chats.has(cur)) return openView("friends");
   drawDock(); drawAside(); drawHead();
   if (cur === "friends") drawFriends();
 }
@@ -405,20 +596,25 @@ function openView(id) {
   if (rec) rec.cancel();
   cur = id;
   id === "friends" ? friendsView() : chatView(id);
+  if (cur !== "friends") markRead(cur);
   drawDock(); drawAside();
+}
+async function openDm(u) {
+  const c = dmWith(u); if (c) return openView(c.id);
+  try { const id = await q(sb.rpc("create_dm", { other: u })); await loadSocial(); openView(id); } catch (e) { console.error(e); toast(tr("e_net")); }
 }
 
 /* ===== Wyszukiwarka rozmów (Ctrl+K) ===== */
 function switcher() {
-  const m = modal(`<div class="card sw"><input id="qi" placeholder="Szukaj osób i rozmów" autocomplete="off"><div class="swl" id="ql"></div></div>`);
+  const m = modal(`<div class="card sw"><input id="qi" placeholder="${tr("ph_s")}" autocomplete="off"><div class="swl" id="ql"></div></div>`);
   const qi = m.querySelector("#qi"), ql = m.querySelector("#ql");
   let items = [];
-  const go = x => { m.remove(); openView(x.id || ensureDm(me, x.u)); };
+  const go = x => { m.remove(); x.id ? openView(x.id) : openDm(x.u); };
   const draw = () => {
     const f = qi.value.trim().toLowerCase(), has = new Set(); items = [];
-    myChats().sort((a, b) => lastT(b[1]) - lastT(a[1])).forEach(([id, c]) => { const t = title(c); if (t.toLowerCase().includes(f)) { items.push({ id, t, g: c.group, u: t, p: c.pic }); if (!c.group) has.add(t); } });
-    friendsOf(me).forEach(u => { if (!has.has(u) && u.includes(f)) items.push({ id: null, t: u, g: false, u }); });
-    ql.innerHTML = items.length ? items.map((x, i) => `<button class="swr" data-i="${i}">${x.g ? gav(x.t, 38, "", x.p) : av(x.u, pres(x.u), 38)}<span class="im"><b>${esc(x.t)}</b><span class="pv">${x.g ? "Grupa" : STXT[pres(x.u)]}</span></span></button>`).join("") : `<div class="mut" style="padding:12px">Brak wyników</div>`;
+    chatList().forEach(c => { const t = ctitle(c); if (t.toLowerCase().includes(f)) { items.push({ id: c.id, t, g: c.is_group, u: c.is_group ? null : other(c), p: c.pic }); if (!c.is_group) has.add(other(c)); } });
+    S.friends.forEach(u => { if (!has.has(u) && uname(u).includes(f)) items.push({ id: null, t: uname(u), g: false, u }); });
+    ql.innerHTML = items.length ? items.map((x, i) => `<button class="swr" data-i="${i}">${x.g ? gav(x.t, 38, "", x.p) : av(x.u, pres(x.u), 38)}<span class="im"><b>${esc(x.t)}</b><span class="pv">${x.g ? tr("grp") : ST(pres(x.u))}</span></span></button>`).join("") : `<div class="mut" style="padding:12px">${tr("none")}</div>`;
     ql.querySelectorAll(".swr").forEach(b => b.onclick = () => go(items[+b.dataset.i]));
   };
   qi.oninput = draw; qi.onkeydown = e => { if (e.key === "Enter" && items[0]) go(items[0]); };
@@ -428,25 +624,33 @@ function switcher() {
 /* ===== Profil i ustawienia ===== */
 function settings() {
   const m = modal(`<div class="card set"><div class="pfp"><span id="pv"></span><div class="pfa">
-      <button class="btn sm" id="pc">${ic("camera", 18)}Zmień zdjęcie</button>
-      <button class="btn sm dng" id="pd">${ic("trash", 18)}Usuń zdjęcie</button></div></div>
+      <button class="btn sm" id="pc">${ic("camera", 18)}${tr("ph_ch")}</button>
+      <button class="btn sm dng" id="pd">${ic("trash", 18)}${tr("ph_rm")}</button></div></div>
     <input type="file" id="pf" accept="image/*" hidden>
-    <div class="nm">${esc(me)}</div>
-    <div class="mut">Twój status</div>
-    ${[["on", "Online"], ["away", "Zaraz wracam"], ["dnd", "Nie przeszkadzać"]].map(([k, l]) => `<button class="st ${(db.users[me].st || "on") === k ? "on" : ""}" data-s="${k}"><i class="${k}"></i>${l}</button>`).join("")}
-    <button class="btn" id="lo">${ic("logout", 18)}Wyloguj się</button><button class="btn" id="cl">Zamknij</button></div>`);
-  const paint = () => { m.querySelector("#pv").innerHTML = av(me, null, 92); m.querySelector("#pd").hidden = !db.users[me].pic; };
+    <div class="nm">${esc(S.me.username)}</div>
+    <div class="mut">${tr("st_you")}</div>
+    ${["on", "away", "dnd"].map(k => `<button class="st ${(S.me.status || "on") === k ? "on" : ""}" data-s="${k}"><i class="${k}"></i>${ST(k)}</button>`).join("")}
+    <div class="mut">${tr("lang")}</div>${langSelect("lsel2")}
+    <button class="btn" id="lo">${ic("logout", 18)}${tr("logout")}</button><button class="btn" id="cl">${tr("close")}</button></div>`);
+  const paint = () => { m.querySelector("#pv").innerHTML = av(S.me.id, null, 92); m.querySelector("#pd").hidden = !S.me.pic; };
+  const setPic = async url => {
+    try { await q(sb.from("profiles").update({ pic: url }).eq("id", S.me.id)); S.me.pic = url; paint(); refresh(); if (cur !== "friends") drawMsgs(); }
+    catch (e) { console.error(e); toast(tr("e_up")); }
+  };
   paint();
   m.querySelector("#pc").onclick = () => m.querySelector("#pf").click();
   m.querySelector("#pf").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    if (!f.type.startsWith("image/")) return toast("Wybierz plik ze zdjęciem");
-    const d = await cropSquare(f, 192); db = load(); db.users[me].pic = d; save(); paint(); refresh(); if (cur !== "friends") drawMsgs();
+    if (!f.type.startsWith("image/")) return toast(tr("e_file"));
+    try { setPic(await uploadAvatar("u/" + S.me.id, await cropSquare(f, 192))); } catch (err) { console.error(err); toast(tr("e_up")); }
   };
-  m.querySelector("#pd").onclick = () => { db = load(); delete db.users[me].pic; save(); paint(); refresh(); if (cur !== "friends") drawMsgs(); };
-  m.querySelectorAll("[data-s]").forEach(b => b.onclick = () => { db = load(); db.users[me].st = b.dataset.s; save(); m.remove(); refresh(); });
+  m.querySelector("#pd").onclick = () => setPic(null);
+  m.querySelectorAll("[data-s]").forEach(b => b.onclick = async () => {
+    try { await q(sb.from("profiles").update({ status: b.dataset.s }).eq("id", S.me.id)); S.me.status = b.dataset.s; m.remove(); refresh(); } catch (e) { console.error(e); toast(tr("e_net")); }
+  });
   m.querySelector("#lo").onclick = () => { m.remove(); logout(); };
   m.querySelector("#cl").onclick = () => m.remove();
+  m.querySelector("#lsel2").onchange = e => { m.remove(); setLang(e.target.value); };
 }
 function cropSquare(f, size) {
   return new Promise(res => {
@@ -467,163 +671,172 @@ function cropSquare(f, size) {
 
 /* ===== Znajomi ===== */
 function friendsView() {
-  $("#mn").innerHTML = `<div class="sh"><span class="tile">${ic("users", 22)}</span><b class="ht">Znajomi</b>
-    <div class="seg">${[["online", "Online"], ["all", "Wszyscy"], ["pending", "Oczekujące"]].map(([t, l]) => `<button class="tab" data-t="${t}">${l}<span class="tb" id="tb-${t}"></span></button>`).join("")}<button class="tab add" data-t="add">${ic("userplus", 17)}Dodaj</button></div></div>
+  $("#mn").innerHTML = `<div class="sh"><span class="tile">${ic("users", 22)}</span><b class="ht">${tr("friends")}</b>
+    <div class="seg">${[["online", ST("on")], ["all", tr("t_all")], ["pending", tr("t_pend")]].map(([k, l]) => `<button class="tab" data-t="${k}">${l}<span class="tb" id="tb-${k}"></span></button>`).join("")}<button class="tab add" data-t="add">${ic("userplus", 17)}${tr("t_add")}</button></div></div>
     <div class="pane" id="fp"></div>`;
   $("#mn").querySelectorAll(".seg [data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; drawFriends(); });
   drawFriends();
 }
-const emptyBox = (i, t, s, btn) => `<div class="empty"><span class="tile">${ic(i, 30)}</span><b>${t}</b><span class="mut">${s}</span>${btn ? `<button class="pri" data-t="add">${ic("userplus", 18)}Dodaj znajomego</button>` : ""}</div>`;
-const fcard = (u, sub, btns) => `<div class="fc">${av(u, pres(u), 68)}<b>${esc(u)}</b><span class="mut">${sub}</span><div class="fb">${btns}</div></div>`;
+const emptyBox = (i, t, s, btn) => `<div class="empty"><span class="tile">${ic(i, 30)}</span><b>${t}</b><span class="mut">${s}</span>${btn ? `<button class="pri" data-t="add">${ic("userplus", 18)}${tr("add_f")}</button>` : ""}</div>`;
+const fcard = (u, sub, btns) => `<div class="fc">${av(u, pres(u), 68)}<b>${esc(uname(u))}</b><span class="mut">${sub}</span><div class="fb">${btns}</div></div>`;
+async function acceptReq(u) {
+  try {
+    await q(sb.from("friendships").update({ status: "accepted" }).eq("requester", u).eq("addressee", S.me.id));
+    await q(sb.rpc("create_dm", { other: u }));
+    await loadSocial(); tab = "all"; toast(tr("t_add_ok", { u: uname(u) })); refresh();
+  } catch (e) { console.error(e); toast(tr("e_net")); }
+}
+async function dropFriendship(u) {
+  const me = S.me.id;
+  try { await q(sb.from("friendships").delete().or(`and(requester.eq.${me},addressee.eq.${u}),and(requester.eq.${u},addressee.eq.${me})`)); await loadSocial(); refresh(); }
+  catch (e) { console.error(e); toast(tr("e_net")); }
+}
 function drawFriends() {
   const fp = $("#fp"); if (!fp) return;
   $("#mn").querySelectorAll(".seg .tab:not(.add)").forEach(b => b.classList.toggle("on", b.dataset.t === tab));
-  const rq = reqOf(me), out = Object.keys(db.req).filter(u => reqOf(u).includes(me)), fr = friendsOf(me);
+  const rq = S.reqIn, out = S.reqOut, fr = S.friends;
   $("#tb-pending").textContent = rq.length || "";
   if (tab === "add" && $("#fa")) return;
   let h = "";
   if (tab === "add") {
-    h = `<div class="box"><b class="ht" style="font-size:19px">Dodaj znajomego</b><div class="mut">Wpisz nazwę użytkownika osoby, którą chcesz zaprosić.</div>
-      <form class="row" id="fa"><input id="fn" placeholder="Nazwa użytkownika" maxlength="20" autocomplete="off"><button class="pri">Wyślij</button></form><div class="err" id="fe"></div></div>`;
+    h = `<div class="box"><b class="ht" style="font-size:19px">${tr("add_f")}</b><div class="mut">${tr("add_h")}</div>
+      <form class="row" id="fa"><input id="fn" placeholder="${tr("u")}" maxlength="20" autocomplete="off"><button class="pri">${tr("send")}</button></form><div class="err" id="fe"></div></div>`;
   } else if (tab === "pending") {
-    h = (rq.length || out.length) ? `<div class="cards">${rq.map(u => fcard(u, "Chce zostać Twoim znajomym", `<button class="pri sm" data-a="${esc(u)}">${ic("check", 16)}Przyjmij</button><button class="btn sm dng" data-d="${esc(u)}">Odrzuć</button>`)).join("")}
-      ${out.map(u => fcard(u, "Zaproszenie wysłane", `<button class="btn sm dng" data-c="${esc(u)}">Anuluj</button>`)).join("")}</div>`
-      : emptyBox("userplus", "Brak oczekujących zaproszeń", "Nowe zaproszenia pojawią się tutaj.", true);
+    h = (rq.length || out.length) ? `<div class="cards">${rq.map(u => fcard(u, tr("rq_in"), `<button class="pri sm" data-a="${esc(u)}">${ic("check", 16)}${tr("acc")}</button><button class="btn sm dng" data-d="${esc(u)}">${tr("dec")}</button>`)).join("")}
+      ${out.map(u => fcard(u, tr("rq_out"), `<button class="btn sm dng" data-d="${esc(u)}">${tr("cnc")}</button>`)).join("")}</div>`
+      : emptyBox("userplus", tr("pe_t"), tr("pe_s"), true);
   } else {
     const list = tab === "online" ? fr.filter(u => pres(u) !== "off") : fr;
-    h = list.length ? `<div class="cards">${list.map(u => fcard(u, STXT[pres(u)], `<button class="pri sm" data-m="${esc(u)}">${ic("chat", 16)}Napisz</button><button class="btn sm dng" data-r="${esc(u)}">Usuń</button>`)).join("")}</div>`
-      : tab === "online" ? emptyBox("users", "Nikt nie jest teraz online", "Znajomi pojawią się tutaj, gdy się zalogują.", true)
-      : emptyBox("users", "Nie masz jeszcze znajomych", "Wyślij zaproszenie, żeby zacząć rozmowę.", true);
+    h = list.length ? `<div class="cards">${list.map(u => fcard(u, ST(pres(u)), `<button class="pri sm" data-m="${esc(u)}">${ic("chat", 16)}${tr("wr")}</button><button class="btn sm dng" data-r="${esc(u)}">${tr("del")}</button>`)).join("")}</div>`
+      : tab === "online" ? emptyBox("users", tr("no_on_t"), tr("no_on_s"), true)
+      : emptyBox("users", tr("no_f_t"), tr("no_f_s"), true);
   }
   fp.innerHTML = h;
   fp.querySelectorAll("[data-t]").forEach(b => b.onclick = () => { tab = b.dataset.t; drawFriends(); });
-  fp.querySelectorAll("[data-a]").forEach(b => b.onclick = () => accept(b.dataset.a));
-  fp.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { db = load(); db.req[me] = reqOf(me).filter(x => x !== b.dataset.d); save(); drawFriends(); drawDock(); });
-  fp.querySelectorAll("[data-c]").forEach(b => b.onclick = () => { db = load(); db.req[b.dataset.c] = reqOf(b.dataset.c).filter(x => x !== me); save(); drawFriends(); });
-  fp.querySelectorAll("[data-m]").forEach(b => b.onclick = () => openView(ensureDm(me, b.dataset.m)));
-  fp.querySelectorAll("[data-r]").forEach(b => b.onclick = () => {
-    const u = b.dataset.r; db = load();
-    db.friends[me] = friendsOf(me).filter(x => x !== u); db.friends[u] = friendsOf(u).filter(x => x !== me); save(); drawFriends(); drawDock();
-  });
+  fp.querySelectorAll("[data-a]").forEach(b => b.onclick = () => acceptReq(b.dataset.a));
+  fp.querySelectorAll("[data-d]").forEach(b => b.onclick = () => dropFriendship(b.dataset.d));
+  fp.querySelectorAll("[data-m]").forEach(b => b.onclick = () => openDm(b.dataset.m));
+  fp.querySelectorAll("[data-r]").forEach(b => b.onclick = () => dropFriendship(b.dataset.r));
   const fa = $("#fa");
-  if (fa) { $("#fn").focus(); fa.onsubmit = e => {
-    e.preventDefault(); db = load();
-    const u = $("#fn").value.trim().toLowerCase(), er = $("#fe");
-    if (!u) return;
-    if (u === me) return er.textContent = "Nie możesz dodać samego siebie.";
-    if (!db.users[u]) return er.textContent = "Nie ma użytkownika o tej nazwie.";
-    if (friendsOf(me).includes(u)) return er.textContent = "Już jesteście znajomymi.";
-    if (reqOf(me).includes(u)) return accept(u);
-    if (reqOf(u).includes(me)) return er.textContent = "Zaproszenie już wysłane.";
-    (db.req[u] = reqOf(u)).push(me); save();
-    $("#fn").value = ""; er.textContent = ""; toast("Wysłano zaproszenie do " + u);
+  if (fa) { $("#fn").focus(); fa.onsubmit = async e => {
+    e.preventDefault();
+    const u = $("#fn").value.trim().toLowerCase(), er = $("#fe"); if (!u) return;
+    er.textContent = "";
+    try {
+      const row = await q(sb.from("profiles").select("id,username").eq("username", u).maybeSingle());
+      if (!row) return er.textContent = tr("e_nou");
+      if (row.id === S.me.id) return er.textContent = tr("e_self");
+      if (S.friends.includes(row.id)) return er.textContent = tr("e_alr");
+      if (S.reqIn.includes(row.id)) return acceptReq(row.id);
+      if (S.reqOut.includes(row.id)) return er.textContent = tr("e_snt");
+      await q(sb.from("friendships").insert({ requester: S.me.id, addressee: row.id }));
+      $("#fn").value = ""; toast(tr("t_snt", { u: row.username })); await loadSocial(); refresh();
+    } catch (err) { console.error(err); er.textContent = tr("e_net"); }
   }; }
-}
-function accept(u) {
-  db = load();
-  db.req[me] = reqOf(me).filter(x => x !== u);
-  [[me, u], [u, me]].forEach(([a, b]) => { db.friends[a] = friendsOf(a); if (!db.friends[a].includes(b)) db.friends[a].push(b); });
-  save(); ensureDm(me, u); toast("Dodano znajomego: " + u); tab = "all"; drawFriends(); drawDock();
 }
 
 /* ===== Grupy ===== */
 function groupModal() {
-  const fr = friendsOf(me), sel = new Set(); let gpic = null;
-  const m = modal(`<form class="card gm"><b class="ht" style="font-size:20px">Nowa grupa</b>
-    <div class="gtop"><button type="button" class="gpf" id="gp" title="Dodaj zdjęcie grupy"></button><input id="gn" placeholder="Nazwa grupy" maxlength="30" required autocomplete="off"></div>
+  const fr = S.friends, sel = new Set(); let gpic = null, saving = false;
+  const m = modal(`<form class="card gm"><b class="ht" style="font-size:20px">${tr("grp_new")}</b>
+    <div class="gtop"><button type="button" class="gpf" id="gp" title="${tr("ng_photo")}"></button><input id="gn" placeholder="${tr("ph_g")}" maxlength="30" required autocomplete="off"></div>
     <input type="file" id="gf" accept="image/*" hidden>
-    <div class="mut" id="gcnt">Kliknij znajomych, których chcesz dodać</div>
-    <div class="plist">${fr.map(u => `<button type="button" class="pick" data-u="${esc(u)}">${av(u, pres(u), 40)}<span class="im"><b>${esc(u)}</b><span class="pv">${STXT[pres(u)]}</span></span><span class="tick">${ic("check", 15)}</span></button>`).join("") || `<div class="mut">Najpierw dodaj znajomych.</div>`}</div>
+    <div class="mut" id="gcnt">${tr("pick_h")}</div>
+    <div class="plist">${fr.map(u => `<button type="button" class="pick" data-u="${esc(u)}">${av(u, pres(u), 40)}<span class="im"><b>${esc(uname(u))}</b><span class="pv">${ST(pres(u))}</span></span><span class="tick">${ic("check", 15)}</span></button>`).join("") || `<div class="mut">${tr("add_first")}</div>`}</div>
     <div class="err" id="ge"></div>
-    <div class="row"><button class="pri" style="flex:1">Utwórz grupę</button><button type="button" class="btn" id="gc">Anuluj</button></div></form>`);
+    <div class="row"><button class="pri" style="flex:1">${tr("mk_g")}</button><button type="button" class="btn" id="gc">${tr("cnc")}</button></div></form>`);
   const gn = m.querySelector("#gn");
-  const paint = () => { m.querySelector("#gp").innerHTML = gav(gn.value.trim() || "Grupa", 64, "", gpic) + `<span class="cam">${ic("camera", 14)}</span>`; };
+  const paint = () => { m.querySelector("#gp").innerHTML = gav(gn.value.trim() || tr("grp"), 64, "", gpic) + `<span class="cam">${ic("camera", 14)}</span>`; };
   paint(); gn.oninput = paint;
   m.querySelector("#gp").onclick = () => m.querySelector("#gf").click();
   m.querySelector("#gf").onchange = async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
-    if (!f.type.startsWith("image/")) return toast("Wybierz plik ze zdjęciem");
+    if (!f.type.startsWith("image/")) return toast(tr("e_file"));
     gpic = await cropSquare(f, 192); paint();
   };
   m.querySelectorAll(".pick").forEach(b => b.onclick = () => {
     const u = b.dataset.u; sel.has(u) ? sel.delete(u) : sel.add(u);
     b.classList.toggle("sel", sel.has(u));
-    m.querySelector("#gcnt").textContent = sel.size ? `Wybrano: ${sel.size}` : "Kliknij znajomych, których chcesz dodać";
+    m.querySelector("#gcnt").textContent = sel.size ? tr("picked", { n: sel.size }) : tr("pick_h");
     m.querySelector("#ge").textContent = "";
   });
   m.querySelector("#gc").onclick = () => m.remove();
-  m.querySelector("form").onsubmit = e => {
-    e.preventDefault();
-    if (!sel.size) return m.querySelector("#ge").textContent = "Wybierz przynajmniej jedną osobę.";
-    const id = "g:" + Date.now();
-    db = load(); db.chats[id] = { group: true, name: gn.value.trim(), owner: me, members: [me, ...sel], msgs: [] };
-    if (gpic) db.chats[id].pic = gpic;
-    save(); m.remove(); openView(id);
+  m.querySelector("form").onsubmit = async e => {
+    e.preventDefault(); if (saving) return;
+    if (!sel.size) return m.querySelector("#ge").textContent = tr("e_pick");
+    saving = true;
+    try {
+      const id = await q(sb.rpc("create_group", { g_name: gn.value.trim(), members: [...sel] }));
+      if (gpic) { try { const url = await uploadAvatar("g/" + id, gpic); await q(sb.from("chats").update({ pic: url }).eq("id", id)); } catch (err) { console.error(err); toast(tr("e_up")); } }
+      await loadSocial(); m.remove(); openView(id);
+    } catch (err) { console.error(err); m.querySelector("#ge").textContent = tr("e_net"); saving = false; }
   };
 }
 
 /* ===== Czat ===== */
 function chatView(id) {
-  const c = db.chats[id]; if (!c) return friendsView();
+  const c = S.chats.get(id); if (!c) { cur = "friends"; return friendsView(); }
   $("#mn").innerHTML = `<div class="sh" id="hd"></div>
     <div class="msgs" id="ms"><div class="col mm" id="mc"></div></div>
     <div class="comp"><div class="col"><div class="cap" id="cp">
-      <button class="ib" id="bi" title="Wyślij zdjęcie">${ic("image")}</button><input type="file" id="fi" accept="image/*" hidden>
-      <input id="tx" placeholder="Napisz wiadomość…" autocomplete="off" maxlength="2000">
-      <button class="ib" id="be" title="Emoji">${ic("smile")}</button>
-      <button class="ib" id="bm" title="Nagraj wiadomość głosową">${ic("mic")}</button>
-      <button class="go" id="bs" title="Wyślij">${ic("send")}</button></div></div></div>`;
+      <button class="ib" id="bi" title="${tr("s_img_t")}">${ic("image")}</button><input type="file" id="fi" accept="image/*" hidden>
+      <input id="tx" placeholder="${tr("ph_m")}" autocomplete="off" maxlength="2000">
+      <button class="ib" id="be" title="${tr("emoji")}">${ic("smile")}</button>
+      <button class="ib" id="bm" title="${tr("rec_t")}">${ic("mic")}</button>
+      <button class="go" id="bs" title="${tr("send")}">${ic("send")}</button></div></div></div>`;
   drawHead();
   const tx = $("#tx");
-  const sendText = () => { const v = tx.value.trim(); if (v) { send({ text: v }); tx.value = ""; } };
+  const sendText = () => { const v = tx.value.trim(); if (v) { sendRow(id, { kind: "text", body: v }); tx.value = ""; } };
   tx.onkeydown = e => { if (e.key === "Enter") sendText(); };
   $("#bs").onclick = sendText;
   $("#be").onclick = e => emojiPop(e.currentTarget, em => { tx.value += em; tx.focus(); });
   $("#bi").onclick = () => $("#fi").click();
-  $("#fi").onchange = async e => { const f = e.target.files[0]; e.target.value = ""; if (f) send({ img: await shrink(f) }); };
+  $("#fi").onchange = async e => {
+    const f = e.target.files[0]; e.target.value = ""; if (!f) return;
+    if (!f.type.startsWith("image/")) return toast(tr("e_file"));
+    try {
+      const blob = await (await fetch(await shrink(f))).blob(), path = `${id}/${uid8()}.jpg`;
+      await up("chat-media", path, blob, "image/jpeg");
+      await sendRow(id, { kind: "img", path });
+    } catch (err) { console.error(err); toast(tr("e_up")); }
+  };
   $("#bm").onclick = startRec;
   drawMsgs(true); tx.focus();
+  if (!c.loaded) loadMsgs(id).then(() => { if (cur === id) drawMsgs(true); }).catch(err => { console.error(err); toast(tr("e_net")); });
 }
-function sendTo(chatId, p) {
-  db = load(); const c = db.chats[chatId]; if (!c) return;
-  c.msgs.push({ id: Date.now() + Math.random().toString(36).slice(2, 6), from: me, t: Date.now(), r: {}, ...p });
-  save(); if (cur === chatId) drawMsgs(true); drawDock();
-}
-const send = p => sendTo(cur, p);
 const BIG = /^(\p{Extended_Pictographic}|\p{Emoji_Modifier}|‍|️|\s){1,6}$/u;
 function msgHTML(m, i, c) {
+  const mine = m.from === S.me.id;
   let kind = "", body = "";
-  if (m.audio) { kind = "vo"; body = voiceHTML(m); }
-  else if (m.img) { kind = "img"; body = `<img src="${m.img}" alt="zdjęcie">`; }
-  else if (m.text) { kind = BIG.test(m.text) ? "big" : ""; body = esc(m.text); }
-  else return "";
-  const p = c.msgs[i - 1], mine = m.from === me, cont = p && p.from === m.from && m.t - p.t < 3e5 && (p.text || p.img || p.audio);
-  const tm = new Date(m.t).toLocaleTimeString("pl", { hour: "2-digit", minute: "2-digit" });
-  const head = cont ? "" : `<div class="mh">${c.group && !mine ? `<b>${esc(m.from)}</b>` : ""}${tm}</div>`;
-  const rx = Object.entries(m.r || {}).filter(([, u]) => u.length).map(([e, u]) => `<button class="${u.includes(me) ? "mine" : ""}" data-m="${m.id}" data-e="${e}" title="${esc(u.join(", "))}">${e} ${u.length}</button>`).join("");
+  if (m.kind === "audio") { kind = "vo"; body = voiceHTML(m); }
+  else if (m.kind === "img") { kind = "img"; body = m.img ? `<img src="${esc(m.img)}" alt="${tr("photo")}">` : `<span class="mut">…</span>`; }
+  else { kind = BIG.test(m.text || "") ? "big" : ""; body = esc(m.text); }
+  const p = c.msgs[i - 1], cont = p && p.from === m.from && m.t - p.t < 3e5;
+  const tm = new Date(m.t).toLocaleTimeString(LOC[lang], { hour: "2-digit", minute: "2-digit" });
+  const head = cont ? "" : `<div class="mh">${c.is_group && !mine ? `<b>${esc(uname(m.from))}</b>` : ""}${tm}</div>`;
+  const rx = Object.entries(m.r || {}).filter(([, u]) => u.length).map(([e, u]) => `<button class="${u.includes(S.me.id) ? "mine" : ""}" data-m="${m.id}" data-e="${e}" title="${esc(u.map(uname).join(", "))}">${e} ${u.length}</button>`).join("");
   return `<div class="m ${mine ? "mine" : ""} ${cont ? "cont" : ""}">${mine ? "" : cont ? `<span class="sp"></span>` : av(m.from, null, 36)}
     <div class="mc">${head}<div class="bub ${kind}">${body}</div>${rx ? `<div class="rx">${rx}</div>` : ""}</div>
-    <div class="tools">${QUICK.map(e => `<button data-m="${m.id}" data-e="${e}">${e}</button>`).join("")}<button data-m="${m.id}" data-more="1" title="Więcej reakcji">${ic("react", 18)}</button></div></div>`;
+    <div class="tools">${QUICK.map(e => `<button data-m="${m.id}" data-e="${e}">${e}</button>`).join("")}<button data-m="${m.id}" data-more="1" title="${tr("more_r")}">${ic("react", 18)}</button></div></div>`;
 }
 function drawMsgs(down) {
   const box = $("#ms"), mc = $("#mc"); if (!box || !mc) return;
-  const c = db.chats[cur]; if (!c) return;
+  const c = S.chats.get(cur); if (!c) return;
   const near = box.scrollHeight - box.scrollTop - box.clientHeight < 140;
-  const html = c.msgs.map((m, i) => msgHTML(m, i, c)).join("");
-  mc.innerHTML = html || `<div class="empty"><span class="tile">${ic("chat", 30)}</span><b>To początek rozmowy</b><span class="mut">Napisz pierwszą wiadomość.</span></div>`;
+  if (!c.loaded) mc.innerHTML = `<div class="empty"><span class="mut">…</span></div>`;
+  else mc.innerHTML = c.msgs.map((m, i) => msgHTML(m, i, c)).join("") || `<div class="empty"><span class="tile">${ic("chat", 30)}</span><b>${tr("cs_t")}</b><span class="mut">${tr("cs_s")}</span></div>`;
   mc.querySelectorAll("button[data-e]").forEach(b => b.onclick = () => react(b.dataset.m, b.dataset.e));
   mc.querySelectorAll("button[data-more]").forEach(b => b.onclick = () => emojiPop(b, e => react(b.dataset.m, e)));
-  mc.querySelectorAll(".bub.img img").forEach(im => im.onclick = () => { const m = modal(`<img class="lb" src="${im.src}" alt="">`); m.style.cursor = "zoom-out"; });
+  mc.querySelectorAll(".bub.img img").forEach(im => im.onclick = () => { const m = modal(`<img class="lb" src="${esc(im.src)}" alt="">`); m.style.cursor = "zoom-out"; });
   bindVoices(mc);
-  markRead(cur);
   if (down || near) box.scrollTop = box.scrollHeight;
 }
-function react(mid, e) {
-  db = load(); const m = db.chats[cur]?.msgs.find(x => x.id === mid); if (!m) return;
-  m.r = m.r || {}; const u = m.r[e] = m.r[e] || [];
-  const i = u.indexOf(me); i < 0 ? u.push(me) : u.splice(i, 1);
-  if (!u.length) delete m.r[e];
-  save(); drawMsgs();
+async function react(mid, e) {
+  const c = S.chats.get(cur), m = c && c.msgs.find(x => x.id === mid); if (!m) return;
+  const me = S.me.id, active = !((m.r[e] || []).includes(me));
+  applyReaction(m, e, me, active); c.sig = sigOf(c.msgs); drawMsgs();
+  try { await q(sb.from("reactions").upsert({ message_id: mid, user_id: me, emoji: e, active }, { onConflict: "message_id,user_id,emoji" })); }
+  catch (err) { console.error(err); applyReaction(m, e, me, !active); c.sig = sigOf(c.msgs); drawMsgs(); toast(tr("e_net")); }
 }
 function shrink(f) {
   return new Promise(res => {
@@ -631,10 +844,10 @@ function shrink(f) {
     rd.onload = () => {
       const im = new Image();
       im.onload = () => {
-        const k = Math.min(1, 900 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
+        const k = Math.min(1, 1200 / Math.max(im.width, im.height)), cv = document.createElement("canvas");
         cv.width = im.width * k; cv.height = im.height * k;
         cv.getContext("2d").drawImage(im, 0, 0, cv.width, cv.height);
-        res(cv.toDataURL("image/jpeg", .78));
+        res(cv.toDataURL("image/jpeg", .82));
       };
       im.src = rd.result;
     };
@@ -647,10 +860,10 @@ const NB = 40;
 const fakePeaks = id => { let s = 7; for (const ch of id) s = (s * 31 + ch.charCodeAt(0)) >>> 0; return Array.from({ length: NB }, () => { s = (s * 1664525 + 1013904223) >>> 0; return 25 + (s >>> 24) % 60; }); };
 function voiceHTML(m) {
   const pk = m.pk && m.pk.length ? m.pk : fakePeaks(m.id);
-  return `<div class="vp" data-id="${m.id}"><button class="pl" aria-label="Odtwórz">${ic("play", 18)}</button><div class="wv">${pk.map(h => `<i style="height:${Math.max(10, h)}%"></i>`).join("")}</div><span class="vt">${fmt(m.dur || 0)}</span></div>`;
+  return `<div class="vp" data-id="${m.id}"><button class="pl" aria-label="${tr("play")}">${ic("play", 18)}</button><div class="wv">${pk.map(h => `<i style="height:${Math.max(10, h)}%"></i>`).join("")}</div><span class="vt">${fmt(m.dur || 0)}</span></div>`;
 }
 const audios = new Map(); let playing = null;
-const msgById = id => db.chats[cur]?.msgs.find(x => x.id === id);
+const msgById = id => { const c = S.chats.get(cur); return c && c.msgs.find(x => x.id === id); };
 function vpPaint(id) {
   const el = document.querySelector(`.vp[data-id="${id}"]`); if (!el) return;
   const a = audios.get(id), m = msgById(id);
@@ -663,7 +876,7 @@ function vpPaint(id) {
 }
 function getAudio(id) {
   let a = audios.get(id); if (a) return a;
-  const m = msgById(id); if (!m) return null;
+  const m = msgById(id); if (!m || !m.audio) { toast(tr("e_play")); return null; }
   a = new Audio(m.audio); audios.set(id, a);
   a.ontimeupdate = a.onpause = a.onplay = () => vpPaint(id);
   a.onended = () => { a.currentTime = 0; vpPaint(id); };
@@ -672,7 +885,7 @@ function getAudio(id) {
 function toggleVoice(id) {
   const a = getAudio(id); if (!a) return;
   if (playing && playing !== a) playing.pause();
-  if (a.paused) { playing = a; a.play().catch(() => toast("Nie można odtworzyć nagrania")); } else a.pause();
+  if (a.paused) { playing = a; a.play().catch(() => toast(tr("e_play"))); } else a.pause();
 }
 function seekVoice(id, e) {
   const a = getAudio(id), m = msgById(id); if (!a) return;
@@ -699,9 +912,16 @@ function toPeaks(s) {
   const top = Math.max(...out, 0.01);
   return out.map(v => Math.round(15 + 85 * Math.min(1, v / top)));
 }
+async function sendAudio(chatId, blob, dur, pk) {
+  try {
+    const ext = /ogg/.test(blob.type) ? "ogg" : /mp4|aac/.test(blob.type) ? "m4a" : "webm", path = `${chatId}/${uid8()}.${ext}`;
+    await up("chat-media", path, blob, (blob.type || "audio/webm").split(";")[0]);
+    await sendRow(chatId, { kind: "audio", path, dur, peaks: pk });
+  } catch (e) { console.error(e); toast(tr("e_up")); }
+}
 async function startRec() {
-  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast("Ta przeglądarka nie obsługuje nagrywania");
-  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast("Brak zgody na mikrofon"); }
+  if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) return toast(tr("e_rec"));
+  let st; try { st = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch { return toast(tr("e_mic")); }
   const chatId = cur, mr = new MediaRecorder(st), parts = [], samples = [], t0 = Date.now();
   let cancel = false, an = null, ac = null, buf = null;
   try { ac = new (window.AudioContext || window.webkitAudioContext)(); an = ac.createAnalyser(); an.fftSize = 512; ac.createMediaStreamSource(st).connect(an); buf = new Uint8Array(an.fftSize); } catch { an = null; }
@@ -710,10 +930,10 @@ async function startRec() {
     clearInterval(iv); rec = null;
     st.getTracks().forEach(t => t.stop()); try { ac && ac.close(); } catch {}
     const dur = Math.max(1, Math.round((Date.now() - t0) / 1000));
-    if (!cancel) { const rd = new FileReader(); rd.onload = () => sendTo(chatId, { audio: rd.result, dur, pk: toPeaks(samples) }); rd.readAsDataURL(new Blob(parts, { type: mr.mimeType })); }
+    if (!cancel) sendAudio(chatId, new Blob(parts, { type: mr.mimeType }), dur, toPeaks(samples));
     if (cur === chatId) chatView(chatId);
   };
-  $("#cp").innerHTML = `<button class="ib dng" id="rc" title="Anuluj">${ic("trash")}</button><i class="rdot"></i><span class="rt" id="rt">0:00</span><div class="live" id="lv">${"<i></i>".repeat(30)}</div><button class="go" id="rs" title="Wyślij głosówkę">${ic("send")}</button>`;
+  $("#cp").innerHTML = `<button class="ib dng" id="rc" title="${tr("cnc")}">${ic("trash")}</button><i class="rdot"></i><span class="rt" id="rt">0:00</span><div class="live" id="lv">${"<i></i>".repeat(30)}</div><button class="go" id="rs" title="${tr("sv")}">${ic("send")}</button>`;
   const bars = $("#lv").children;
   const iv = setInterval(() => {
     let lv = 0.08;
@@ -746,23 +966,23 @@ function emojiPop(anchor, cb) {
   p.querySelectorAll("button").forEach(b => b.onclick = () => { cb(b.textContent); closePop(); });
 }
 
-/* ===== Synchronizacja kart, obecność, skróty ===== */
-window.addEventListener("storage", e => {
-  if (!me) return;
-  if (e.key === KEY) {
-    db = load();
-    if (!db.users[me]) return logout();
-    if (cur !== "friends" && !db.chats[cur]) return openView("friends");
-    refresh(); if (cur !== "friends") drawMsgs();
-  } else if (e.key === SEEN) refresh();
-});
-setInterval(() => { if (!me) return; beat(); db = load(); refresh(); }, 10000);
+/* ===== Skróty i start ===== */
 document.addEventListener("keydown", e => {
   if (e.key === "Escape") { closePop(); document.querySelectorAll(".modal").forEach(m => m.remove()); }
-  if (me && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$(".modal")) switcher(); }
+  if (S.me && (e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "k") { e.preventDefault(); if (!$(".modal")) switcher(); }
 });
+document.addEventListener("visibilitychange", () => { if (!document.hidden && S.me && cur !== "friends" && S.chats.has(cur)) markRead(cur); });
+(async () => {
+  document.documentElement.lang = lang;
+  if (!sb) return setupView();
+  try {
+    if (localStorage.getItem("dx_norem") === "1" && !sessionStorage.getItem("dx_tab")) await sb.auth.signOut();
+    const { data } = await sb.auth.getSession();
+    if (data.session) await enter(data.session.user); else authView();
+  } catch (e) { console.error(e); authView(); }
+  sb.auth.onAuthStateChange(ev => { if (ev === "SIGNED_OUT" && S.me) { stopLive(); S.me = null; authView(); } });
+})();
 
-me ? app() : authView();
 </script>
 </body>
 </html>
